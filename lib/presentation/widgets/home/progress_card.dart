@@ -53,8 +53,9 @@ class ProgressCard extends StatelessWidget {
     DateTime? babyDob,
   }) {
     String stage;
-    if (days <= 7) stage = 'Newborn';
-    else if (days <= 30) stage = 'Infant';
+    if (days <= 7) {
+      stage = 'Newborn';
+    } else if (days <= 30) stage = 'Infant';
     else if (days <= 90) stage = 'Young Baby';
     else if (days <= 180) stage = 'Growing';
     else stage = 'Active Baby';

@@ -313,7 +313,7 @@ class _MedicineTrackerState extends State<MedicineTracker> {
                         ],
                       ),
                     );
-                  }).toList(),
+                  }),
                 ],
               ),
             ),
@@ -334,7 +334,7 @@ class _MedicineTrackerState extends State<MedicineTracker> {
             ...upcomingDoses.map((dose) {
               final medicine = _medicines.firstWhere((m) => m.id == dose.medicineId);
               return _buildUpcomingDoseCard(dose, medicine);
-            }).toList(),
+            }),
             const SizedBox(height: 24),
           ],
 
@@ -785,7 +785,7 @@ class _MedicineTrackerState extends State<MedicineTracker> {
                       }
                     },
                   );
-                }).toList(),
+                }),
                 
                 // Add Time Button
                 TextButton.icon(
