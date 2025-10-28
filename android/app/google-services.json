@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "437294966335",
+    "project_id": "postpartum-app-f4335",
+    "storage_bucket": "postpartum-app-f4335.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:437294966335:android:f4aacacc241bf76d20fa8a",
+        "android_client_info": {
+          "package_name": "com.example.mad"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBn-NkF48CtL4kSON3JBfslyEQemEiqgRQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

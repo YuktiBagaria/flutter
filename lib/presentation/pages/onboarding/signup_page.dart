@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../../data/models/user_model.dart';
-import 'mode_selection_page.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
