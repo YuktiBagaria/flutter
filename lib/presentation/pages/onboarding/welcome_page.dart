@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
-import 'login_page.dart';
 import 'signup_page.dart';
+import 'login_page.dart';
+import '../../widgets/common/custom_button.dart';
 
 class WelcomePage extends StatelessWidget {
   const WelcomePage({super.key});
@@ -8,109 +9,119 @@ class WelcomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.purple.shade50,
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const Spacer(),
-              
-              // Logo
+              // Icon
               Container(
-                width: 150,
-                height: 150,
+                width: 100,
+                height: 100,
                 decoration: BoxDecoration(
-                  color: Colors.purple,
-                  borderRadius: BorderRadius.circular(75),
+                  color: Theme.of(context).primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(25),
                 ),
-                child: const Icon(
-                  Icons.pregnant_woman,
-                  size: 80,
-                  color: Colors.white,
+                child: Icon(
+                  Icons.child_care,
+                  size: 50,
+                  color: Theme.of(context).primaryColor,
                 ),
               ),
-              const SizedBox(height: 40),
-              
+              const SizedBox(height: 32),
               // Title
-              const Text(
-                'Welcome to\nPregnancy Tracker',
+              Text(
+                'Welcome to\nPostpartum Care',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 32,
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.bold,
-                  color: Colors.purple,
                   height: 1.2,
                 ),
               ),
               const SizedBox(height: 16),
-              
               // Subtitle
               Text(
-                'Track your pregnancy journey and postpartum recovery with AI-powered guidance',
+                'Track your baby\'s feeding, sleep, and vaccines.\nGet AI-powered support anytime.',
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.grey.shade600,
-                  height: 1.4,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: Colors.grey[600],
+                  height: 1.5,
                 ),
               ),
               const Spacer(),
-              
-              // Get Started Button
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SignupPage()),
-                    );
-                  },
-                  child: const Text(
-                    'Get Started',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
+              // Features list
+              _buildFeature(
+                context,
+                Icons.restaurant,
+                'Track feeding & sleep patterns',
               ),
               const SizedBox(height: 16),
-              
-              // Sign In Link
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Already have an account? ',
-                    style: TextStyle(color: Colors.grey.shade600),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LoginPage()),
-                      );
-                    },
-                    child: const Text(
-                      'Sign In',
-                      style: TextStyle(
-                        color: Colors.purple,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
+              _buildFeature(
+                context,
+                Icons.chat_bubble_outline,
+                'AI chatbot for postpartum support',
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 16),
+              _buildFeature(
+                context,
+                Icons.vaccines,
+                'Never miss vaccine schedules',
+              ),
+              const Spacer(),
+              // Buttons
+              CustomButton(
+                text: 'Get Started',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SignupPage()),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+              CustomButton(
+                text: 'I already have an account',
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const LoginPage()),
+                  );
+                },
+                variant: ButtonVariant.outlined,
+              ),
+              const SizedBox(height: 24),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildFeature(BuildContext context, IconData icon, String text) {
+    return Row(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          decoration: BoxDecoration(
+            color: Theme.of(context).primaryColor.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            icon,
+            color: Theme.of(context).primaryColor,
+            size: 24,
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

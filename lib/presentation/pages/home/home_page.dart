@@ -3,11 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../../data/models/user_model.dart';
-import 'pregnancy_home.dart';
-import 'postpartum_home.dart';
 import '../chatbot/ai_chat_page.dart';
 import '../trackers/trackers_page.dart';
-import '../calendar/calendar_page.dart';
 import '../profile/profile_page.dart';
 
 class HomePage extends StatefulWidget {

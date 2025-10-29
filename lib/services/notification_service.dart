@@ -14,18 +14,14 @@ class NotificationService {
 
   bool _isInitialized = false;
 
-  /// Initialize the notification service
+  /// Initialize notifications
   Future<void> initialize() async {
     if (_isInitialized) return;
 
     try {
-      // Initialize timezone
       tz.initializeTimeZones();
 
-      // Android initialization settings
       const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
-
-      // iOS initialization settings
       const iosSettings = DarwinInitializationSettings(
         requestAlertPermission: true,
         requestBadgePermission: true,
@@ -37,92 +33,22 @@ class NotificationService {
         iOS: iosSettings,
       );
 
-      // Initialize plugin
-      await _notifications.initialize(
-        initSettings,
-        onDidReceiveNotificationResponse: _onNotificationTapped,
-      );
-
+      await _notifications.initialize(initSettings);
       _isInitialized = true;
     } catch (e) {
-      throw NotificationException('Failed to initialize notifications: ${e.toString()}');
+      throw NotificationException('Failed to initialize notifications');
     }
   }
 
-  /// Handle notification tap
-  void _onNotificationTapped(NotificationResponse response) {
-    // Handle notification tap - navigate to appropriate screen
-    final payload = response.payload;
-    if (payload != null) {
-      // Parse payload and navigate
-      // Example: context.go('/trackers');
-    }
-  }
-
-  /// Request notification permissions (iOS)
-  Future<bool> requestPermissions() async {
+  /// Schedule feeding reminder (3 hours from now)
+  Future<void> scheduleFeedingReminder() async {
     try {
-      final result = await _notifications
-          .resolvePlatformSpecificImplementation<
-              IOSFlutterLocalNotificationsPlugin>()
-          ?.requestPermissions(
-            alert: true,
-            badge: true,
-            sound: true,
-          );
-      return result ?? false;
-    } catch (e) {
-      throw NotificationException.permissionDenied();
-    }
-  }
+      final scheduledTime = DateTime.now().add(const Duration(hours: 3));
 
-  /// Show an immediate notification
-  Future<void> showNotification({
-    required int id,
-    required String title,
-    required String body,
-    String? payload,
-  }) async {
-    try {
       const androidDetails = AndroidNotificationDetails(
-        'postpartum_channel',
-        'Postpartum Care',
-        channelDescription: 'Notifications for postpartum care reminders',
-        importance: Importance.high,
-        priority: Priority.high,
-        showWhen: true,
-      );
-
-      const iosDetails = DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      );
-
-      const details = NotificationDetails(
-        android: androidDetails,
-        iOS: iosDetails,
-      );
-
-      await _notifications.show(id, title, body, details, payload: payload);
-    } catch (e) {
-      throw NotificationException('Failed to show notification: ${e.toString()}');
-    }
-  }
-
-  /// Schedule a notification
-  Future<void> scheduleNotification({
-    required int id,
-    required String title,
-    required String body,
-    required DateTime scheduledTime,
-    String? payload,
-  }) async {
-    try {
-      const androidDetails = AndroidNotificationDetails(
-        'postpartum_channel',
-        'Postpartum Care',
-        channelDescription: 'Notifications for postpartum care reminders',
+        'feeding_channel',
+        'Feeding Reminders',
+        channelDescription: 'Reminders for baby feeding',
         importance: Importance.high,
         priority: Priority.high,
       );
@@ -139,153 +65,35 @@ class NotificationService {
       );
 
       await _notifications.zonedSchedule(
-        id,
-        title,
-        body,
+        1, // ID for feeding reminder
+        'Feeding Time',
+        'Time to feed baby again',
         tz.TZDateTime.from(scheduledTime, tz.local),
         details,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
-        payload: payload,
       );
     } catch (e) {
       throw NotificationException.scheduleFailed();
     }
   }
 
-  /// Schedule feeding reminder
-  Future<void> scheduleFeedingReminder({
-    required DateTime reminderTime,
-    int intervalHours = 3,
-  }) async {
-    await scheduleNotification(
-      id: 1,
-      title: 'Feeding Time',
-      body: 'Time for baby\'s next feeding',
-      scheduledTime: reminderTime,
-      payload: 'feeding',
-    );
-  }
-
-  /// Schedule medicine reminder
-  Future<void> scheduleMedicineReminder({
-    required String medicineName,
-    required DateTime reminderTime,
-  }) async {
-    await scheduleNotification(
-      id: 2,
-      title: 'Medicine Reminder',
-      body: 'Time to give $medicineName',
-      scheduledTime: reminderTime,
-      payload: 'medicine',
-    );
-  }
-
-  /// Schedule vaccine reminder
-  Future<void> scheduleVaccineReminder({
-    required String vaccineName,
-    required DateTime reminderTime,
-  }) async {
-    await scheduleNotification(
-      id: 3,
-      title: 'Vaccine Reminder',
-      body: 'Upcoming vaccine: $vaccineName',
-      scheduledTime: reminderTime,
-      payload: 'vaccine',
-    );
-  }
-
-  /// Schedule appointment reminder
-  Future<void> scheduleAppointmentReminder({
-    required String appointmentTitle,
-    required DateTime reminderTime,
-  }) async {
-    await scheduleNotification(
-      id: 4,
-      title: 'Appointment Reminder',
-      body: appointmentTitle,
-      scheduledTime: reminderTime,
-      payload: 'appointment',
-    );
-  }
-
-  /// Schedule daily reminder at specific time
-  Future<void> scheduleDailyReminder({
-    required int id,
-    required String title,
-    required String body,
-    required int hour,
-    required int minute,
-  }) async {
+  /// Cancel feeding reminder
+  Future<void> cancelFeedingReminder() async {
     try {
-      final now = DateTime.now();
-      var scheduledDate = DateTime(now.year, now.month, now.day, hour, minute);
-      
-      // If the time has passed today, schedule for tomorrow
-      if (scheduledDate.isBefore(now)) {
-        scheduledDate = scheduledDate.add(const Duration(days: 1));
-      }
-
-      const androidDetails = AndroidNotificationDetails(
-        'postpartum_channel',
-        'Postpartum Care',
-        channelDescription: 'Daily reminders for postpartum care',
-        importance: Importance.high,
-        priority: Priority.high,
-      );
-
-      const iosDetails = DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-      );
-
-      const details = NotificationDetails(
-        android: androidDetails,
-        iOS: iosDetails,
-      );
-
-      await _notifications.zonedSchedule(
-        id,
-        title,
-        body,
-        tz.TZDateTime.from(scheduledDate, tz.local),
-        details,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
-        matchDateTimeComponents: DateTimeComponents.time, // Repeat daily
-      );
+      await _notifications.cancel(1);
     } catch (e) {
-      throw NotificationException.scheduleFailed();
-    }
-  }
-
-  /// Cancel a specific notification
-  Future<void> cancelNotification(int id) async {
-    try {
-      await _notifications.cancel(id);
-    } catch (e) {
-      throw NotificationException('Failed to cancel notification: ${e.toString()}');
+      // Silently fail
     }
   }
 
   /// Cancel all notifications
-  Future<void> cancelAllNotifications() async {
+  Future<void> cancelAll() async {
     try {
       await _notifications.cancelAll();
     } catch (e) {
-      throw NotificationException('Failed to cancel all notifications: ${e.toString()}');
-    }
-  }
-
-  /// Get pending notifications
-  Future<List<PendingNotificationRequest>> getPendingNotifications() async {
-    try {
-      return await _notifications.pendingNotificationRequests();
-    } catch (e) {
-      return [];
+      // Silently fail
     }
   }
 }

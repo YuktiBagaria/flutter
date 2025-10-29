@@ -1,115 +1,142 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import '../../data/datasources/remote/firebase_service.dart';
-import '../../data/models/user_model.dart';
+import '../../domain/usecases/auth_usecases.dart';
+import '../../data/repositories/auth_repository.dart';
+import '../../data/repositories/user_repository.dart';
+import '../../core/errors/exceptions.dart';
 
-enum AuthState { authenticated, unauthenticated, loading }
+enum AuthState {
+  initial,
+  loading,
+  authenticated,
+  unauthenticated,
+  error,
+}
 
 class AuthProvider extends ChangeNotifier {
-  final FirebaseService _firebaseService = FirebaseService();
-  
-  AuthState _authState = AuthState.unauthenticated;
-  User? _firebaseUser;
-  UserModel? _userModel;
-  String? _errorMessage;
+  final AuthUsecases _authUsecases = AuthUsecases(
+    authRepository: AuthRepository(),
+    userRepository: UserRepository(),
+  );
 
-  AuthState get authState => _authState;
-  User? get firebaseUser => _firebaseUser;
-  UserModel? get userModel => _userModel;
+  AuthState _state = AuthState.initial;
+  String? _errorMessage;
+  User? _currentUser;
+
+  AuthState get state => _state;
   String? get errorMessage => _errorMessage;
-  bool get isAuthenticated => _authState == AuthState.authenticated;
+  User? get currentUser => _currentUser;
+  bool get isAuthenticated => _state == AuthState.authenticated;
 
   AuthProvider() {
     _init();
   }
 
   void _init() {
-    _firebaseService.authStateChanges.listen((User? user) {
+    _authUsecases.authStateChanges.listen((user) {
       if (user != null) {
-        _firebaseUser = user;
-        _loadUserModel();
+        _currentUser = user;
+        _state = AuthState.authenticated;
       } else {
-        _firebaseUser = null;
-        _userModel = null;
-        _authState = AuthState.unauthenticated;
-        notifyListeners();
+        _currentUser = null;
+        _state = AuthState.unauthenticated;
       }
+      notifyListeners();
     });
   }
 
-  Future<void> _loadUserModel() async {
-    if (_firebaseUser != null) {
-      try {
-        _userModel = await _firebaseService.getUser(_firebaseUser!.uid);
-        _authState = AuthState.authenticated;
-      } catch (e) {
-        print('Error loading user model: $e');
-        _authState = AuthState.unauthenticated;
-        _errorMessage = e.toString();
-      }
-      notifyListeners();
-    }
-  }
-
-  Future<bool> signIn(String email, String password) async {
-    try {
-      _authState = AuthState.loading;
-      _errorMessage = null;
-      notifyListeners();
-
-      await _firebaseService.signInWithEmailAndPassword(email, password);
-      return true;
-    } catch (e) {
-      _authState = AuthState.unauthenticated;
-      _errorMessage = _getErrorMessage(e.toString());
-      notifyListeners();
-      return false;
-    }
-  }
-
   Future<bool> signUp({
-    required String email, 
+    required String email,
     required String password,
     required String name,
-    required UserMode mode,
-    DateTime? dueDate,
-    DateTime? babyDob,
     required String country,
+    required DateTime babyDob,
   }) async {
     try {
-      _authState = AuthState.loading;
+      _state = AuthState.loading;
       _errorMessage = null;
       notifyListeners();
 
-      final credential = await _firebaseService.createUserWithEmailAndPassword(email, password);
-      
-      if (credential.user != null) {
-        final user = UserModel(
-          id: credential.user!.uid,
-          name: name,
-          email: email,
-          mode: mode,
-          dueDate: dueDate,
-          babyDob: babyDob,
-          country: country,
-          createdAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        );
+      final user = await _authUsecases.signUp(
+        email: email,
+        password: password,
+        name: name,
+        country: country,
+        babyDob: babyDob,
+      );
 
-        await _firebaseService.createUser(user);
+      if (user != null) {
+        _currentUser = user;
+        _state = AuthState.authenticated;
+        notifyListeners();
         return true;
       }
+
+      _state = AuthState.error;
+      _errorMessage = 'Signup failed';
+      notifyListeners();
+      return false;
+    } on AuthException catch (e) {
+      _state = AuthState.error;
+      _errorMessage = e.message;
+      notifyListeners();
       return false;
     } catch (e) {
-      _authState = AuthState.unauthenticated;
-      _errorMessage = _getErrorMessage(e.toString());
+      _state = AuthState.error;
+      _errorMessage = 'An unexpected error occurred';
       notifyListeners();
       return false;
     }
   }
 
-  Future<void> signOut() async {
-    await _firebaseService.signOut();
+  Future<bool> login({
+    required String email,
+    required String password,
+  }) async {
+    try {
+      _state = AuthState.loading;
+      _errorMessage = null;
+      notifyListeners();
+
+      final user = await _authUsecases.login(
+        email: email,
+        password: password,
+      );
+
+      if (user != null) {
+        _currentUser = user;
+        _state = AuthState.authenticated;
+        notifyListeners();
+        return true;
+      }
+
+      _state = AuthState.error;
+      _errorMessage = 'Login failed';
+      notifyListeners();
+      return false;
+    } on AuthException catch (e) {
+      _state = AuthState.error;
+      _errorMessage = e.message;
+      notifyListeners();
+      return false;
+    } catch (e) {
+      _state = AuthState.error;
+      _errorMessage = 'An unexpected error occurred';
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<void> logout() async {
+    try {
+      await _authUsecases.logout();
+      _currentUser = null;
+      _state = AuthState.unauthenticated;
+      notifyListeners();
+    } catch (e) {
+      _errorMessage = 'Logout failed';
+      notifyListeners();
+    }
   }
 
   void clearError() {
@@ -117,18 +144,61 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  String _getErrorMessage(String error) {
-    if (error.contains('user-not-found')) {
-      return 'No user found with this email address.';
-    } else if (error.contains('wrong-password')) {
-      return 'Incorrect password.';
-    } else if (error.contains('email-already-in-use')) {
-      return 'An account already exists with this email.';
-    } else if (error.contains('weak-password')) {
-      return 'Password is too weak.';
-    } else if (error.contains('invalid-email')) {
-      return 'Invalid email address.';
+  Future<bool> signUpWithDetails({
+    required String email,
+    required String password,
+    required DateTime babyDOB,
+    required String country,
+  }) async {
+    try {
+      _state = AuthState.loading;
+      _errorMessage = null;
+      notifyListeners();
+
+      // 1. Create Firebase Auth user
+      final credential = await _authUsecases.signUp(
+        email: email,
+        password: password,
+      );
+
+      if (credential == null || credential.user == null) {
+        throw AppException('Failed to create account');
+      }
+
+      // 2. Save additional user data
+      await _authUsecases.saveUserData(
+        uid: credential.user!.uid,
+        data: {
+          'babyDob': babyDOB.toIso8601String(),
+          'country': country,
+          'createdAt': DateTime.now().toIso8601String(),
+        },
+      );
+
+      _currentUser = credential.user;
+      _state = AuthState.authenticated;
+      notifyListeners();
+      
+      return true;
+    } catch (e) {
+      _state = AuthState.error;
+      _errorMessage = _getReadableError(e);
+      notifyListeners();
+      return false;
     }
-    return 'An error occurred. Please try again.';
+  }
+
+  String _getReadableError(dynamic error) {
+    if (error is FirebaseAuthException) {
+      switch (error.code) {
+        case 'email-already-in-use':
+          return 'This email is already registered';
+        case 'weak-password':
+          return 'Password is too weak';
+        default:
+          return error.message ?? 'Authentication failed';
+      }
+    }
+    return error.toString();
   }
 }

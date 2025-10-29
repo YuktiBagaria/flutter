@@ -7,12 +7,9 @@ import '../../presentation/pages/splash_page.dart';
 import '../../presentation/pages/onboarding/welcome_page.dart';
 import '../../presentation/pages/onboarding/login_page.dart';
 import '../../presentation/pages/onboarding/signup_page.dart';
-import '../../presentation/pages/onboarding/mode_selection_page.dart';
-import '../../presentation/pages/main_navigation.dart';
 import '../../presentation/pages/home/home_page.dart';
 import '../../presentation/pages/chatbot/ai_chat_page.dart';
 import '../../presentation/pages/trackers/trackers_page.dart';
-import '../../presentation/pages/calendar/calendar_page.dart';
 import '../../presentation/pages/profile/profile_page.dart';
 
 class AppRouter {
